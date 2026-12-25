@@ -1,0 +1,29 @@
+# ==== 凭据：禁止提交 ====
+security/
+.github_token
+*.token
+*.pat
+.git-credentials
+
+# ==== 临时目录与构建产物 ====
+temp/
+/Build/
+/Conf/
+/work/
+/out/
+*.efi
+*.fd
+*.rom
+*.map
+*.log
+
+# ==== 编辑器 / 系统 ====
+.DS_Store
+Thumbs.db
+*.swp
+.vscode/
+.idea/
+
+# ==== Python 缓存 ====
+__pycache__/
+*.pyc
