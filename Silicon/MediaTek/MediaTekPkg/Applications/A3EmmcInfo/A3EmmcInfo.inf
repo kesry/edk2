@@ -1,0 +1,52 @@
+## @file
+#  On-demand eMMC/BlockIo query application for UEFI Shell.
+#
+#  Copyright (c) 2026, kesry. All rights reserved.
+#  SPDX-License-Identifier: BSD-2-Clause-Patent
+##
+[Defines]
+  INF_VERSION                    = 0x00010005
+  BASE_NAME                      = A3EmmcInfo
+  FILE_GUID                      = 9F3C7A21-6D84-4E10-B5A2-8C1E4D7F3B60
+  MODULE_TYPE                    = UEFI_APPLICATION
+  VERSION_STRING                 = 1.0
+  ENTRY_POINT                    = A3EmmcInfoMain
+
+[Sources]
+  A3EmmcInfo.c
+
+[Packages]
+  MdePkg/MdePkg.dec
+  MdeModulePkg/MdeModulePkg.dec
+  MediaTekPkg/MediaTekPkg.dec
+
+[LibraryClasses]
+  UefiApplicationEntryPoint
+  UefiLib
+  BaseLib
+  BaseMemoryLib
+  MemoryAllocationLib
+  DevicePathLib
+  IoLib
+  PcdLib
+  PrintLib
+  UefiBootServicesTableLib
+
+[Protocols]
+  gEfiBlockIoProtocolGuid
+  gEfiDevicePathProtocolGuid
+  gEfiLoadedImageProtocolGuid
+  #
+  # ProbeFsStack() asks for these two to answer "which filesystem drivers could
+  # ever bind to this volume": rEFInd and FatPkg both require DiskIo next to
+  # BlockIo before they attach (filesystems/fsw_efi.c:281-286).
+  #
+  gEfiDiskIoProtocolGuid
+  gEfiSimpleFileSystemProtocolGuid
+
+[Pcd]
+  #
+  # The MSDC1 window, so the peek below reads the same address the SD driver
+  # does instead of a second copy of the number.
+  #
+  gMediaTekTokenSpaceGuid.PcdA3Msdc1MmioRegBase

@@ -1,0 +1,304 @@
+#
+#  Copyright (c) 2018, Linaro Limited. All rights reserved.
+#
+#  This program and the accompanying materials
+#  are licensed and made available under the terms and conditions of the BSD License
+#  which accompanies this distribution.  The full text of the license may be found at
+#  http://opensource.org/licenses/bsd-license.php
+#
+#  THE PROGRAM IS DISTRIBUTED UNDER THE BSD LICENSE ON AN "AS IS" BASIS,
+#  WITHOUT WARRANTIES OR REPRESENTATIONS OF ANY KIND, EITHER EXPRESS OR IMPLIED.
+#
+
+################################################################################
+#
+# FD Section
+# The [FD] Section is made up of the definition statements and a
+# description of what goes into  the Flash Device Image.  Each FD section
+# defines one flash "device" image.  A flash device image may be one of
+# the following: Removable media bootable image (like a boot floppy
+# image,) an Option ROM image (that would be "flashed" into an add-in
+# card,) a System "Flash"  image (that would be burned into a system's
+# flash) or an Update ("Capsule") image that will be used to update and
+# existing system flash.
+#
+################################################################################
+
+[FD.A3_UEFI]
+BaseAddress   = $(FD_BASE)|gArmTokenSpaceGuid.PcdFdBaseAddress  # The base address of the Firmware
+Size          = $(FD_SIZE)|gArmTokenSpaceGuid.PcdFdSize
+ErasePolarity = 1
+
+# This one is tricky, it must be: BlockSize * NumBlocks = Size
+BlockSize     = 0x00001000
+NumBlocks     = 0x700
+
+################################################################################
+#
+# Following are lists of FD Region layout which correspond to the locations of different
+# images within the flash device.
+#
+# Regions must be defined in ascending order and may not overlap.
+#
+# A Layout Region start with a eight digit hex offset (leading "0x" required) followed by
+# the pipe "|" character, followed by the size of the region, also in hex with the leading
+# "0x" characters. Like:
+# Offset|Size
+# PcdOffsetCName|PcdSizeCName
+# RegionType <FV, DATA, or FILE>
+#
+################################################################################
+
+0x00000000|0x00700000
+gArmTokenSpaceGuid.PcdFvBaseAddress|gArmTokenSpaceGuid.PcdFvSize
+FV = FVMAIN_COMPACT
+
+################################################################################
+#
+# FV Section
+#
+# [FV] section is used to define what components or modules are placed within a flash
+# device file.  This section also defines order the components and modules are positioned
+# within the image.  The [FV] section consists of define statements, set statements and
+# module statements.
+#
+################################################################################
+
+[FV.FvMain]
+BlockSize          = 0x40
+NumBlocks          = 0         # This FV gets compressed so make it just big enough
+FvAlignment        = 8         # FV alignment and FV attributes setting.
+ERASE_POLARITY     = 1
+MEMORY_MAPPED      = TRUE
+STICKY_WRITE       = TRUE
+LOCK_CAP           = TRUE
+LOCK_STATUS        = TRUE
+WRITE_DISABLED_CAP = TRUE
+WRITE_ENABLED_CAP  = TRUE
+WRITE_STATUS       = TRUE
+WRITE_LOCK_CAP     = TRUE
+WRITE_LOCK_STATUS  = TRUE
+READ_DISABLED_CAP  = TRUE
+READ_ENABLED_CAP   = TRUE
+READ_STATUS        = TRUE
+READ_LOCK_CAP      = TRUE
+READ_LOCK_STATUS   = TRUE
+
+# Apriori
+!include A3Pkg/Apriori.fdf.inc
+
+  INF MdeModulePkg/Core/Dxe/DxeMain.inf
+
+  #
+  # PI DXE Drivers producing Architectural Protocols (EFI Services)
+  #
+  INF MdeModulePkg/Universal/PCD/Dxe/Pcd.inf
+  INF ArmPkg/Drivers/CpuDxe/CpuDxe.inf
+  INF MdeModulePkg/Core/RuntimeDxe/RuntimeDxe.inf
+  INF MdeModulePkg/Universal/SecurityStubDxe/SecurityStubDxe.inf
+
+  INF MdeModulePkg/Universal/CapsuleRuntimeDxe/CapsuleRuntimeDxe.inf
+  INF EmbeddedPkg/EmbeddedMonotonicCounter/EmbeddedMonotonicCounter.inf
+  INF MdeModulePkg/Universal/ResetSystemRuntimeDxe/ResetSystemRuntimeDxe.inf
+  INF EmbeddedPkg/RealTimeClockRuntimeDxe/RealTimeClockRuntimeDxe.inf
+  INF MdeModulePkg/Universal/ReportStatusCodeRouter/RuntimeDxe/ReportStatusCodeRouterRuntimeDxe.inf
+  INF MdeModulePkg/Universal/StatusCodeHandler/RuntimeDxe/StatusCodeHandlerRuntimeDxe.inf
+
+  INF EmbeddedPkg/MetronomeDxe/MetronomeDxe.inf
+
+  #
+  # Multiple Console IO support
+  #
+  INF EmbeddedPkg/SimpleTextInOutSerial/SimpleTextInOutSerial.inf
+  INF MdeModulePkg/Universal/Console/ConPlatformDxe/ConPlatformDxe.inf
+  INF MdeModulePkg/Universal/Console/ConSplitterDxe/ConSplitterDxe.inf
+  INF MdeModulePkg/Universal/Console/GraphicsConsoleDxe/GraphicsConsoleDxe.inf
+  INF MdeModulePkg/Universal/Console/TerminalDxe/TerminalDxe.inf
+
+  INF ArmPkg/Drivers/ArmGic/ArmGicDxe.inf
+  INF ArmPkg/Drivers/TimerDxe/TimerDxe.inf
+
+  INF MdeModulePkg/Universal/WatchdogTimerDxe/WatchdogTimer.inf
+
+  INF MdeModulePkg/Universal/Disk/RamDiskDxe/RamDiskDxe.inf
+
+  INF MediaTekPkg/Drivers/MtkGpioDxe/MtkGpioDxe.inf
+  INF MediaTekPkg/Drivers/SimpleFbDxe/SimpleFbDxe.inf
+  # A3KeysDxe: volume up/down = Up/Down and power = Enter in the GRUB menu.
+  #
+  # History, measured:
+  #   run222 (d74938b)  display ok, no keypad driver
+  #   with the driver  firmware splash and GRUB menu black, system still boots
+  #   run533 (91ed897)  driver out of the FV -> display ok again
+  #   run535 (423072f)  every console write removed, no ConIn variable write, only
+  #                     InstallMultipleProtocolInterfaces with gEfiConsoleInDeviceGuid
+  #                     -> black again
+  #
+  # So one of two halves is responsible, and they were never separated: claiming the
+  # pads (GPIO SetMode/SetDir plus IOCFG read-modify-writes on the IES/PULLEN/PULLSEL/
+  # PUPD registers, which each cover a whole group of pads) or joining ConSplitter.
+  # The pin numbers themselves are right - the vendor LK DTB puts VOLUME_UP on GPIO 20
+  # and VOLUME_DOWN on GPIO 94, exactly what the driver uses.
+  #
+  # The driver defaults to 0x0D - pads, console registration and the ConIn update, no IOCFG
+  # writes - and still honours A3KeysMode for a build that should stay inert:
+  # identical to one without it until the switch is thrown from Linux:
+  #
+  #   efivarfs: /sys/firmware/efi/efivars/A3KeysMode-9c2f1b64-3a7d-4e51-a81f-6b0d2477c318
+  #   bit0 claim the pads, bit1 write IOCFG, bit2 join the console (GRUB needs this)
+  #   one flash, four measurements: 1 (pads only), 3 (pads + IOCFG), 5 (pads + console),
+  #   7 (everything, the combination that blacked the screen).
+  # A3KeysDxe is kept out of the firmware now: the vendor two-stage framework
+  # (GenericKeypadDeviceDxe + KeypadDxe + KeypadDeviceImplLib) does the console
+  # registration the way the reference implementation does, and two console input
+  # devices fighting over the same pads is how the panel ended up blank.
+  # INF MediaTekPkg/Drivers/A3KeysDxe/A3KeysDxe.inf
+  INF MediaTekPkg/Drivers/KeypadDxe/KeypadDxe.inf
+  INF MediaTekPkg/Drivers/GenericKeypadDeviceDxe/GenericKeypadDeviceDxe.inf
+  INF MediaTekPkg/Drivers/RamDiskDxe/RamDiskDxe.inf
+  INF MediaTekPkg/Drivers/PmicWrapperDxe/PmicWrapperDxe.inf
+  INF MediaTekPkg/Drivers/MT6358PmicDxe/MT6358PmicDxe.inf
+  INF MediaTekPkg/Drivers/WatchDogDxe/WatchDogDxe.inf
+
+  #
+  # USB Host Support
+  #
+  INF MdeModulePkg/Bus/Pci/NonDiscoverablePciDeviceDxe/NonDiscoverablePciDeviceDxe.inf
+  INF MediaTekPkg/Drivers/Mt6771MmcDiagDxe/Mt6771MmcDiagDxe.inf
+  INF MediaTekPkg/Drivers/Mt6771VbusDxe/Mt6771VbusDxe.inf
+  INF MediaTekPkg/Drivers/Mt6771UsbHostDxe/Mt6771UsbHostDxe.inf
+  INF MdeModulePkg/Bus/Pci/XhciDxe/XhciDxe.inf
+  INF MdeModulePkg/Bus/Usb/UsbBusDxe/UsbBusDxe.inf
+  INF MdeModulePkg/Bus/Usb/UsbKbDxe/UsbKbDxe.inf
+  INF MediaTekPkg/Drivers/A3UsbProbeDxe/A3UsbProbeDxe.inf
+  INF MediaTekPkg/Drivers/A3UsbKbDxe/A3UsbKbDxe.inf
+  INF MdeModulePkg/Bus/Usb/UsbMouseDxe/UsbMouseDxe.inf
+  INF MdeModulePkg/Bus/Usb/UsbMassStorageDxe/UsbMassStorageDxe.inf
+
+  #
+  # MT6771 eMMC (MSDC0): host -> MMC BlockIo -> disk stack
+  #
+  INF MediaTekPkg/Drivers/Mt6771MmcHostDxe/Mt6771MmcHostDxe.inf
+  # MmcDxe is intentionally NOT included: it installs a BlockIo whose media
+  # size stays 0 on this controller, so Mt6771MmcHostDxe publishes its own.
+  #
+  # microSD (MSDC1). A separate driver on purpose: it owns the second controller
+  # and must not be able to change how MSDC0/eMMC is driven, so the eMMC driver
+  # is left byte-for-byte untouched (see Mt6771SdHostDxe.c for the reasoning).
+  #
+  # Unconditional: #1183-#1185 proved on hardware that it boots, publishes the
+  # card as BlockIo and leaves the eMMC path alone. The probe/full switch that
+  # used to guard this line is gone; the driver's screen trace is the only knob
+  # left and it defaults to off (a3.dsc, A3_SD_SCREEN_TRACE).
+  #
+  INF MediaTekPkg/Drivers/Mt6771SdHostDxe/Mt6771SdHostDxe.inf
+
+  #
+  # FAT filesystem + GPT/MBR partitioning
+  #
+  INF MdeModulePkg/Universal/Disk/DiskIoDxe/DiskIoDxe.inf
+  INF MdeModulePkg/Universal/Disk/PartitionDxe/PartitionDxe.inf
+  INF FatPkg/EnhancedFatDxe/Fat.inf
+  INF MdeModulePkg/Universal/Disk/UnicodeCollation/EnglishDxe/EnglishDxe.inf
+  INF MdeModulePkg/Universal/FvSimpleFileSystemDxe/FvSimpleFileSystemDxe.inf
+  INF MdeModulePkg/Universal/Variable/RuntimeDxe/VariableRuntimeDxe.inf
+
+  INF MdeModulePkg/Universal/HiiDatabaseDxe/HiiDatabaseDxe.inf
+
+  #
+  # ACPI Support
+  #
+  INF MdeModulePkg/Universal/Acpi/AcpiTableDxe/AcpiTableDxe.inf
+  INF MdeModulePkg/Universal/Acpi/AcpiPlatformDxe/AcpiPlatformDxe.inf
+  INF MdeModulePkg/Universal/Acpi/BootGraphicsResourceTableDxe/BootGraphicsResourceTableDxe.inf
+
+  #
+  # ACPI tables: one FREEFORM FFS file, one RAW section per table, consumed by
+  # AcpiPlatformDxe through PcdAcpiTableStorageFile.
+  #
+  # OFF BY DEFAULT.  A3_ENABLE_ACPI is defined in a3.dsc's [Defines] section
+  # (the same mechanism as $(DEVICE_DXE_FV_COMPONENTS), which this file already
+  # uses below).  The outer !ifdef is belt and braces: an undefined macro inside
+  # !if is a hard parse error in the FDF parser, so if the macro ever goes
+  # missing this block is skipped instead of breaking the build - and skipping
+  # is the safe direction, because it leaves the firmware volume untouched.
+  #
+!ifdef $(A3_ENABLE_ACPI)
+!if $(A3_ENABLE_ACPI) == TRUE
+  INF RuleOverride = ACPITABLE A3Pkg/AcpiTables/AcpiTables.inf
+!endif
+!endif
+
+  #
+  # FDT support
+  #
+  INF EmbeddedPkg/Drivers/DtPlatformDxe/DtPlatformDxe.inf
+
+  #
+  # UEFI applications
+  #
+  INF ShellPkg/Application/Shell/Shell.inf
+  INF MediaTekPkg/Applications/A3EmmcInfo/A3EmmcInfo.inf
+!ifdef $(INCLUDE_TFTP_COMMAND)
+  INF ShellPkg/DynamicCommand/TftpDynamicCommand/TftpDynamicCommand.inf
+!endif #$(INCLUDE_TFTP_COMMAND)
+
+  #
+  # Bds
+  #
+  INF MdeModulePkg/Universal/PrintDxe/PrintDxe.inf
+  INF MdeModulePkg/Universal/DevicePathDxe/DevicePathDxe.inf
+  INF MdeModulePkg/Universal/DisplayEngineDxe/DisplayEngineDxe.inf
+  INF MdeModulePkg/Universal/SetupBrowserDxe/SetupBrowserDxe.inf
+  INF MdeModulePkg/Universal/DriverHealthManagerDxe/DriverHealthManagerDxe.inf
+  INF MdeModulePkg/Universal/BdsDxe/BdsDxe.inf
+  INF MdeModulePkg/Application/UiApp/UiApp.inf
+  
+  INF MediaTekPkg/Drivers/LogoDxe/LogoDxe.inf
+
+
+# Device specific fdf
+!include $(DEVICE_DXE_FV_COMPONENTS)
+
+
+################################################################################
+#
+# Shell auto-start script: lets the board run diagnostics without a keyboard.
+# FvSimpleFileSystemDxe exposes it as startup.nsh so the UEFI Shell runs it.
+#
+################################################################################
+
+FILE FREEFORM = 5E2C7A41-8D3B-4F69-9C21-7A4E5B8D0F13 {
+  SECTION UI = "startup.nsh"
+  SECTION RAW = A3Pkg/startup.nsh
+}
+
+[FV.FVMAIN_COMPACT]
+FvAlignment        = 8
+ERASE_POLARITY     = 1
+MEMORY_MAPPED      = TRUE
+STICKY_WRITE       = TRUE
+LOCK_CAP           = TRUE
+LOCK_STATUS        = TRUE
+WRITE_DISABLED_CAP = TRUE
+WRITE_ENABLED_CAP  = TRUE
+WRITE_STATUS       = TRUE
+WRITE_LOCK_CAP     = TRUE
+WRITE_LOCK_STATUS  = TRUE
+READ_DISABLED_CAP  = TRUE
+READ_ENABLED_CAP   = TRUE
+READ_STATUS        = TRUE
+READ_LOCK_CAP      = TRUE
+READ_LOCK_STATUS   = TRUE
+
+  INF MediaTekPkg/PrePi/PrePi.inf
+
+  FILE FV_IMAGE = 9E21FD93-9C72-4c15-8C4B-E77F1DB2D792 {
+    SECTION GUIDED EE4E5898-3914-4259-9D6E-DC7BD79403CF PROCESSING_REQUIRED = TRUE {
+      SECTION FV_IMAGE = FVMAIN
+    }
+  }
+
+!include MediaTekPkg/MediaTekCommonFdf.inc
+
+

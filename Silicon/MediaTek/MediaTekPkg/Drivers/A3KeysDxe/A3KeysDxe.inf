@@ -1,0 +1,44 @@
+[Defines]
+  INF_VERSION                    = 1.25
+  BASE_NAME                      = A3KeysDxe
+  FILE_GUID                      = 7A2D51C4-9F0B-4B62-8E31-2C55A1B7D9E4
+  MODULE_TYPE                    = DXE_DRIVER
+  VERSION_STRING                 = 1.0
+  ENTRY_POINT                    = A3KeysInitialize
+
+[Sources.common]
+  A3KeysDxe.c
+
+[Packages]
+  MdePkg/MdePkg.dec
+  MdeModulePkg/MdeModulePkg.dec
+  MediaTekPkg/MediaTekPkg.dec
+
+[LibraryClasses]
+  BaseMemoryLib
+  DebugLib
+  DevicePathLib
+  IoLib
+  MemoryAllocationLib
+  PrintLib
+  TimerLib
+  UefiBootServicesTableLib
+  UefiDriverEntryPoint
+  UefiRuntimeServicesTableLib
+  UefiLib
+
+[Guids]
+  # Declared under [Guids] in MdeModulePkg.dec:240, not [Protocols].
+  gEfiConsoleInDeviceGuid
+  gEfiGlobalVariableGuid
+
+[Protocols]
+  gEfiDevicePathProtocolGuid
+  gEfiSimpleTextInProtocolGuid
+  gEfiSimpleTextInputExProtocolGuid
+  gMtkGpioProtocolGuid
+  gMediaTekMT6357PmicProtocolGuid
+  gMediaTekMT6358PmicProtocolGuid
+
+[Depex]
+  gMtkGpioProtocolGuid

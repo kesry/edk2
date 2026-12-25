@@ -5,25 +5,39 @@ security/
 *.pat
 .git-credentials
 
-# ==== 临时目录与构建产物 ====
-temp/
+# ==== EDK2 构建产物 ====
 /Build/
 /Conf/
-/work/
 /out/
-*.efi
+.cache/
+.edkCode/
+.vscode*/
+*.dll
 *.fd
+*.efi
 *.rom
 *.map
 *.log
-
-# ==== 编辑器 / 系统 ====
-.DS_Store
-Thumbs.db
-*.swp
-.vscode/
-.idea/
-
-# ==== Python 缓存 ====
-__pycache__/
 *.pyc
+__pycache__/
+
+# ==== 本地二进制与厂商资产 ====
+*.dtb
+!Platform/*/*/Blob/*.dtb
+*.img
+!Platform/*/*/Blob/ramdisk
+
+# rEFInd 二进制由 Tools/fetch-refind.sh 下载，不入库
+Tools/prebuilt/refind/
+
+# ==== 临时文件 ====
+temp/
+*.swp
+*.rej
+*.orig
+
+# 设备专属的 WiFi 校准/配置（MAC、国家码、TX 功率表、5G 能力位）。
+# 每台机器不同，不入库；由用户从自己的 nvdata 分区提取后放进 rootfs。
+Platform/OPPO/A3Pkg/Firmware/APRDEB_WIFI
+Platform/OPPO/A3Pkg/Firmware/WIFI_NVRAM
+Platform/OPPO/A3Pkg/Firmware/WIFI_CUSTOM
