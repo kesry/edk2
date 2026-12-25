@@ -15,13 +15,6 @@
 - 固件构建所需的固定上游版本记录
 - 不存放内核源码（在 mt6771-kernel）与项目文档（在 mt6771-ci）
 
-## 凭据
-
-GitHub 凭据统一保存在工作区级 `security/`（`/workspace/oppoa3/security/`，三仓共用，权限 600），
-本仓库不保存凭据副本。`git config --local credential.helper` 指向
-`/workspace/oppoa3/security/git-credentials`，只对本仓库生效。
-凭据**禁止提交、禁止写进远程 URL、脚本参数或 commit message**。
-
 ## 约定
 
 - 构建产物不入库；构建放 CI / 远端构建机。
