@@ -35,9 +35,3 @@ temp/
 *.swp
 *.rej
 *.orig
-
-# 设备专属的 WiFi 校准/配置（MAC、国家码、TX 功率表、5G 能力位）。
-# 每台机器不同，不入库；由用户从自己的 nvdata 分区提取后放进 rootfs。
-Platform/OPPO/A3Pkg/Firmware/APRDEB_WIFI
-Platform/OPPO/A3Pkg/Firmware/WIFI_NVRAM
-Platform/OPPO/A3Pkg/Firmware/WIFI_CUSTOM

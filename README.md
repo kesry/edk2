@@ -52,16 +52,16 @@ build.sh                      构建入口（stuart / PlatformBuild.py）
 所有 MT6771 驱动都在 `Silicon/MediaTek/MediaTekPkg/` 下；`Patches/` 会在构建时改写
 `Common/edk2`，所以“改动只在 A3Pkg”的说法不成立。
 
-## 设备专属文件（不随仓库分发）
+## WiFi 校准文件
 
-`Platform/OPPO/A3Pkg/Firmware/` 只放通用固件（`WMT_SOC.cfg`、`ROMv4_*`、`WIFI_RAM_CODE_6759`、
-`regulatory.db` 等）。以下文件含本机独有的 MAC / 国家码 / 发射功率表，**不入库、不打进发行版镜像**：
+`Platform/OPPO/A3Pkg/Firmware/` 保留原 CI 使用的 WiFi 文件：`APRDEB_WIFI`、`WIFI_NVRAM`、
+`WIFI_CUSTOM`、`WMT_SOC.cfg`、`ROMv4_*`、`WIFI_RAM_CODE_6759`、`regulatory.db`、`A3_WMT.conf`。
 
-- `APRDEB_WIFI`（1026 B，来自本机 `nvdata` 的 `/APCFG/APRDEB/WIFI`）
-- `WIFI_NVRAM`、`WIFI_CUSTOM`（旧移植遗留，当前代码不读）
-
-用户需要从**自己的手机**提取 `APRDEB_WIFI` 后放进 rootfs 的 `/lib/firmware/`；
-具体步骤见 mt6771-ci 的 README。`A3_WMT.conf` 是通用运行时调参文件，可以保留在仓库里。
+- 为保持与旧 CI 出包一致，WiFi 校准文件（含 MAC / 国家码 / 发射功率表 / 5G 能力位）随仓库保留，
+  CI 会照旧打进 kernel bundle 和 rootfs 镜像。
+- 原机分区备份（`nvdata.img`、`vendor.img` 等）含 IMEI，不在本仓库，也不打进 CI 产物。
+- 想换成自己手机的 WiFi 校准，按 mt6771-ci README 的“设备专属文件”教程提取自己的
+  `APRDEB_WIFI` 并覆盖 rootfs 里的同名文件。
 
 ## 上游子模块
 
